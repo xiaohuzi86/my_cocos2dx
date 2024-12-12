@@ -24,7 +24,7 @@ THE SOFTWARE.
 
 #include "ui/UITextAtlas.h"
 #include "2d/CCLabel.h"
-
+#include "2d/CCLabelAtlas.h"
 NS_CC_BEGIN
 
 namespace ui {
@@ -63,7 +63,10 @@ TextAtlas* TextAtlas::create()
 
 void TextAtlas::initRenderer()
 {
-    _labelAtlasRenderer = Label::create();
+	//fei gai
+    //_labelAtlasRenderer = Label::create();
+	//
+	_labelAtlasRenderer = LabelAtlas::create();
     _labelAtlasRenderer->setAnchorPoint(Point::ANCHOR_MIDDLE);
     addProtectedChild(_labelAtlasRenderer, LABELATLAS_RENDERER_Z, -1);
 }
@@ -93,12 +96,15 @@ void TextAtlas::setProperty(const std::string& stringValue, const std::string& c
     _itemHeight = itemHeight;
     _startCharMap = startCharMap;
     
-    _labelAtlasRenderer->setCharMap(_charMapFileName, _itemWidth, _itemHeight, (int)(_startCharMap[0]));
-    _labelAtlasRenderer->setString(stringValue);
-    
+	//fei gai
+   // _labelAtlasRenderer->setCharMap(_charMapFileName, _itemWidth, _itemHeight, (int)(_startCharMap[0]));
+    //_labelAtlasRenderer->setString(stringValue);
+	//
+    _labelAtlasRenderer->initWithString(stringValue, charMapFile, itemWidth, itemHeight, (int)(startCharMap[0]));
+
     updateContentSizeWithTextureSize(_labelAtlasRenderer->getContentSize());
     _labelAtlasRendererAdaptDirty = true;
-//    CCLOG("cs w %f, h %f", _contentSize.width, _contentSize.height);
+    //CCLOG("cs w %f, h %f, filename %s", _contentSize.width, _contentSize.height, charMapFile.c_str());
 }
 
 void TextAtlas::setString(const std::string& value)
@@ -117,7 +123,10 @@ const std::string& TextAtlas::getString() const
     
 ssize_t TextAtlas::getStringLength()const
 {
-    return _labelAtlasRenderer->getStringLength();
+	//fei gai
+    //return _labelAtlasRenderer->getStringLength();
+	//
+	return _labelAtlasRenderer->getString().size();
 }
 
 void TextAtlas::onSizeChanged()

@@ -30,6 +30,7 @@ THE SOFTWARE.
 NS_CC_BEGIN
 
 class Label;
+class LabelAtlas;
 
 namespace ui {
     
@@ -111,7 +112,7 @@ protected:
     virtual Widget* createCloneInstance() override;
     virtual void copySpecialProperties(Widget* model) override;
 protected:
-    Label* _labelAtlasRenderer;
+    LabelAtlas* _labelAtlasRenderer;
     std::string _stringValue;
     std::string _charMapFileName;
     int _itemWidth;

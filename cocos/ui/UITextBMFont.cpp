@@ -99,9 +99,20 @@ void TextBMFont::setString(const std::string& value)
     {
         return;
     }
+	
+	Vec2 oldpoint(this->getAnchorPointInPoints());
     _labelBMFontRenderer->setString(value);
     updateContentSizeWithTextureSize(_labelBMFontRenderer->getContentSize());
     _labelBMFontRendererAdaptDirty = true;
+	Vec2 detal = this->getAnchorPointInPoints() - oldpoint;
+	for (auto& child : getChildren())
+	{
+		Widget* widgetChild = dynamic_cast<Widget*>(child);
+		if (widgetChild)
+		{
+			widgetChild->setPosition(widgetChild->getPosition() + detal);
+		}
+	}
 }
 
 const std::string& TextBMFont::getString()const
@@ -180,6 +191,13 @@ void TextBMFont::copySpecialProperties(Widget *widget)
         setString(labelBMFont->_stringValue);
     }
 }
+
+void TextBMFont::setAnchorPoint( const Vec2& anchorPoint )
+{
+	Node::setAnchorPoint(anchorPoint);
+	//_labelBMFontRenderer->setAnchorPoint(anchorPoint);
+}
+
 
 }
 

@@ -46,6 +46,7 @@ class CC_DLL FileUtilsWin32 : public FileUtils
 {
     friend class FileUtils;
     FileUtilsWin32();
+	~FileUtilsWin32();
 public:
     /* override funtions */
     bool init();

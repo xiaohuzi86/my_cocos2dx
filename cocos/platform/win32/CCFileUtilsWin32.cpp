@@ -32,291 +32,328 @@ THE SOFTWARE.
 
 using namespace std;
 
+#include "AESEncrypt.h"
+
 NS_CC_BEGIN
 
 #define CC_MAX_PATH  512
 
-// The root path of resources, the character encoding is UTF-8.
-// UTF-8 is the only encoding supported by cocos2d-x API.
-static std::string s_resourcePath = "";
+	// The root path of resources, the character encoding is UTF-8.
+	// UTF-8 is the only encoding supported by cocos2d-x API.
+	static std::string s_resourcePath = "";
 
 // D:\aaa\bbb\ccc\ddd\abc.txt --> D:/aaa/bbb/ccc/ddd/abc.txt
 static inline std::string convertPathFormatToUnixStyle(const std::string& path)
 {
-    std::string ret = path;
-    int len = ret.length();
-    for (int i = 0; i < len; ++i)
-    {
-        if (ret[i] == '\\')
-        {
-            ret[i] = '/';
-        }
-    }
-    return ret;
+	std::string ret = path;
+	int len = ret.length();
+	for (int i = 0; i < len; ++i)
+	{
+		if (ret[i] == '\\')
+		{
+			ret[i] = '/';
+		}
+	}
+	return ret;
 }
 
 static void _checkPath()
 {
-    if (0 == s_resourcePath.length())
-    {
-        WCHAR utf16Path[CC_MAX_PATH] = {0};
-        GetCurrentDirectoryW(sizeof(utf16Path)-1, utf16Path);
-        
-        char utf8Path[CC_MAX_PATH] = {0};
-        int nNum = WideCharToMultiByte(CP_UTF8, 0, utf16Path, -1, utf8Path, sizeof(utf8Path), nullptr, nullptr);
+	if (0 == s_resourcePath.length())
+	{
+		WCHAR utf16Path[CC_MAX_PATH] = {0};
+		GetCurrentDirectoryW(sizeof(utf16Path)-1, utf16Path);
 
-        s_resourcePath = convertPathFormatToUnixStyle(utf8Path);
-        s_resourcePath.append("/");
-    }
+		char utf8Path[CC_MAX_PATH] = {0};
+		int nNum = WideCharToMultiByte(CP_UTF8, 0, utf16Path, -1, utf8Path, sizeof(utf8Path), nullptr, nullptr);
+
+		s_resourcePath = convertPathFormatToUnixStyle(utf8Path);
+		s_resourcePath.append("/");
+	}
 }
 
 FileUtils* FileUtils::getInstance()
 {
-    if (s_sharedFileUtils == nullptr)
-    {
-        s_sharedFileUtils = new FileUtilsWin32();
-        if(!s_sharedFileUtils->init())
-        {
-          delete s_sharedFileUtils;
-          s_sharedFileUtils = nullptr;
-          CCLOG("ERROR: Could not init CCFileUtilsWin32");
-        }
-    }
-    return s_sharedFileUtils;
+	if (s_sharedFileUtils == nullptr)
+	{
+		s_sharedFileUtils = new FileUtilsWin32();
+		if(!s_sharedFileUtils->init())
+		{
+			delete s_sharedFileUtils;
+			s_sharedFileUtils = nullptr;
+			CCLOG("ERROR: Could not init CCFileUtilsWin32");
+		}
+	}
+	return s_sharedFileUtils;
 }
 
 FileUtilsWin32::FileUtilsWin32()
 {
 }
 
+
+FileUtilsWin32::~FileUtilsWin32()
+{
+	delete  AESEncrypt::getInstance();
+}
+
 bool FileUtilsWin32::init()
 {
-    _checkPath();
-    _defaultResRootPath = s_resourcePath;
-    return FileUtils::init();
+	_checkPath();
+	_defaultResRootPath = s_resourcePath;
+	return FileUtils::init();
 }
 
 bool FileUtilsWin32::isFileExistInternal(const std::string& strFilePath) const
 {
-    if (0 == strFilePath.length())
-    {
-        return false;
-    }
-    
-    std::string strPath = strFilePath;
-    if (!isAbsolutePath(strPath))
-    { // Not absolute path, add the default root path at the beginning.
-        strPath.insert(0, _defaultResRootPath);
-    }
+	if (0 == strFilePath.length())
+	{
+		return false;
+	}
 
-    WCHAR utf16Buf[CC_MAX_PATH] = {0};
-    MultiByteToWideChar(CP_UTF8, 0, strPath.c_str(), -1, utf16Buf, sizeof(utf16Buf)/sizeof(utf16Buf[0]));
+	std::string strPath = strFilePath;
+	if (!isAbsolutePath(strPath))
+	{ // Not absolute path, add the default root path at the beginning.
+		strPath.insert(0, _defaultResRootPath);
+	}
 
-    DWORD attr = GetFileAttributesW(utf16Buf);
-    if(attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY))
-        return false;   //  not a file
-    return true;
+	WCHAR utf16Buf[CC_MAX_PATH] = {0};
+	MultiByteToWideChar(CP_UTF8, 0, strPath.c_str(), -1, utf16Buf, sizeof(utf16Buf)/sizeof(utf16Buf[0]));
+
+	DWORD attr = GetFileAttributesW(utf16Buf);
+	if(attr == INVALID_FILE_ATTRIBUTES || (attr & FILE_ATTRIBUTE_DIRECTORY))
+		return false;   //  not a file
+	return true;
 }
 
 bool FileUtilsWin32::isAbsolutePath(const std::string& strPath) const
 {
-    if (   strPath.length() > 2 
-        && ( (strPath[0] >= 'a' && strPath[0] <= 'z') || (strPath[0] >= 'A' && strPath[0] <= 'Z') )
-        && strPath[1] == ':')
-    {
-        return true;
-    }
-    return false;
+	if (   strPath.length() > 2 
+		&& ( (strPath[0] >= 'a' && strPath[0] <= 'z') || (strPath[0] >= 'A' && strPath[0] <= 'Z') )
+		&& strPath[1] == ':')
+	{
+		return true;
+	}
+	return false;
 }
 
 static Data getData(const std::string& filename, bool forString)
 {
-    if (filename.empty())
-    {
-        return Data::Null;
-    }
+	if (filename.empty())
+	{
+		return Data::Null;
+	}
 
-    unsigned char *buffer = nullptr;
+	unsigned char *buffer = nullptr;
 
-    size_t size = 0;
-    do
-    {
-        // read the file from hardware
-        std::string fullPath = FileUtils::getInstance()->fullPathForFilename(filename);
+	size_t size = 0;
+	do
+	{
+		// read the file from hardware
+		std::string fullPath = FileUtils::getInstance()->fullPathForFilename(filename);
 
-        WCHAR wszBuf[CC_MAX_PATH] = {0};
-        MultiByteToWideChar(CP_UTF8, 0, fullPath.c_str(), -1, wszBuf, sizeof(wszBuf)/sizeof(wszBuf[0]));
+		////////////////////////////////Liang 修改解密文件//////////////////////////////////////////
+		//符合加密条件的就解密，解密完了就删除,如果加上.MM 文件不存在的话，说明不是加密的文档
+		bool CanDel=AESEncrypt::getInstance()->FileDecrypt(filename+".MM");
 
-        HANDLE fileHandle = ::CreateFileW(wszBuf, GENERIC_READ, 0, NULL, OPEN_EXISTING, NULL, nullptr);
-        CC_BREAK_IF(fileHandle == INVALID_HANDLE_VALUE);
-        
-        size = ::GetFileSize(fileHandle, nullptr);
+		////////////////////////////////Liang 修改结束//////////////////////////////////////////
 
-        if (forString)
-        {
-            buffer = (unsigned char*) malloc(size + 1);
-            buffer[size] = '\0';
-        }
-        else
-        {
-            buffer = (unsigned char*) malloc(size);
-        }
-        DWORD sizeRead = 0;
-        BOOL successed = FALSE;
-        successed = ::ReadFile(fileHandle, buffer, size, &sizeRead, nullptr);
-        ::CloseHandle(fileHandle);
+		WCHAR wszBuf[CC_MAX_PATH] = {0};
+		MultiByteToWideChar(CP_UTF8, 0, fullPath.c_str(), -1, wszBuf, sizeof(wszBuf)/sizeof(wszBuf[0]));
 
-        if (!successed)
-        {
-            free(buffer);
-            buffer = nullptr;
-        }
-    } while (0);
-    
-    Data ret;
+		HANDLE fileHandle = ::CreateFileW(wszBuf, GENERIC_READ, 0, NULL, OPEN_EXISTING, NULL, nullptr);
+		CC_BREAK_IF(fileHandle == INVALID_HANDLE_VALUE);
 
-    if (buffer == nullptr || size == 0)
-    {
-        std::string msg = "Get data from file(";
-        // Gets error code.
-        DWORD errorCode = ::GetLastError();
-        char errorCodeBuffer[20] = {0};
-        snprintf(errorCodeBuffer, sizeof(errorCodeBuffer), "%d", errorCode);
+		size = ::GetFileSize(fileHandle, nullptr);
 
-        msg = msg + filename + ") failed, error code is " + errorCodeBuffer;
-        CCLOG("%s", msg.c_str());
-    }
-    else
-    {
-        ret.fastSet(buffer, size);
-    }
-    return ret;
+		if (forString)
+		{
+			buffer = (unsigned char*) malloc(size + 1);
+			buffer[size] = '\0';
+		}
+		else
+		{
+			buffer = (unsigned char*) malloc(size);
+		}
+		DWORD sizeRead = 0;
+		BOOL successed = FALSE;
+		successed = ::ReadFile(fileHandle, buffer, size, &sizeRead, nullptr);
+		::CloseHandle(fileHandle);
+
+		if (!successed)
+		{
+			free(buffer);
+			buffer = nullptr;
+		}
+
+
+		////////////////////////////////Liang 删除解密文件//////////////////////////////////////////
+		if(CanDel)
+		{
+			remove(fullPath.c_str());
+		}
+		////////////////////////////////Liang 修改结束//////////////////////////////////////////
+	} while (0);
+
+	Data ret;
+
+	if (buffer == nullptr || size == 0)
+	{
+		std::string msg = "Get data from file(";
+		// Gets error code.
+		DWORD errorCode = ::GetLastError();
+		char errorCodeBuffer[20] = {0};
+		snprintf(errorCodeBuffer, sizeof(errorCodeBuffer), "%d", errorCode);
+
+		msg = msg + filename + ") failed, error code is " + errorCodeBuffer;
+		CCLOG("%s", msg.c_str());
+	}
+	else
+	{
+		ret.fastSet(buffer, size);
+	}
+	return ret;
 }
 
 std::string FileUtilsWin32::getStringFromFile(const std::string& filename)
 {
-    Data data = getData(filename, true);
+	Data data = getData(filename, true);
 	if (data.isNull())
 	{
 		return "";
 	}
 
-    std::string ret((const char*)data.getBytes());
-    return ret;
+	std::string ret((const char*)data.getBytes());
+	return ret;
 }
-    
+
 Data FileUtilsWin32::getDataFromFile(const std::string& filename)
 {
-    return getData(filename, false);
+	return getData(filename, false);
 }
 
 unsigned char* FileUtilsWin32::getFileData(const std::string& filename, const char* mode, ssize_t* size)
 {
-    unsigned char * pBuffer = nullptr;
-    *size = 0;
-    do
-    {
-        // read the file from hardware
-        std::string fullPath = fullPathForFilename(filename);
+	unsigned char * pBuffer = nullptr;
+	*size = 0;
+	do
+	{
+		// read the file from hardware
+		std::string fullPath = fullPathForFilename(filename);
 
-        WCHAR wszBuf[CC_MAX_PATH] = {0};
-        MultiByteToWideChar(CP_UTF8, 0, fullPath.c_str(), -1, wszBuf, sizeof(wszBuf)/sizeof(wszBuf[0]));
+		////////////////////////////////Liang 修改解密文件//////////////////////////////////////////
+		//符合加密条件的就解密，解密完了就删除,如果加上.MM 文件不存在的话，说明不是加密的文档
+		bool CanDel=AESEncrypt::getInstance()->FileDecrypt(filename+".MM");
 
-        HANDLE fileHandle = ::CreateFileW(wszBuf, GENERIC_READ, 0, NULL, OPEN_EXISTING, NULL, nullptr);
-        CC_BREAK_IF(fileHandle == INVALID_HANDLE_VALUE);
-        
-        *size = ::GetFileSize(fileHandle, nullptr);
+		////////////////////////////////Liang 修改结束//////////////////////////////////////////
 
-        pBuffer = (unsigned char*) malloc(*size);
-        DWORD sizeRead = 0;
-        BOOL successed = FALSE;
-        successed = ::ReadFile(fileHandle, pBuffer, *size, &sizeRead, nullptr);
-        ::CloseHandle(fileHandle);
+		WCHAR wszBuf[CC_MAX_PATH] = {0};
+		MultiByteToWideChar(CP_UTF8, 0, fullPath.c_str(), -1, wszBuf, sizeof(wszBuf)/sizeof(wszBuf[0]));
 
-        if (!successed)
-        {
-            free(pBuffer);
-            pBuffer = nullptr;
-        }
-    } while (0);
-    
-    if (! pBuffer)
-    {
-        std::string msg = "Get data from file(";
-        // Gets error code.
-        DWORD errorCode = ::GetLastError();
-        char errorCodeBuffer[20] = {0};
-        snprintf(errorCodeBuffer, sizeof(errorCodeBuffer), "%d", errorCode);
+		HANDLE fileHandle = ::CreateFileW(wszBuf, GENERIC_READ, 0, NULL, OPEN_EXISTING, NULL, nullptr);
+		CC_BREAK_IF(fileHandle == INVALID_HANDLE_VALUE);
 
-        msg = msg + filename + ") failed, error code is " + errorCodeBuffer;
-        CCLOG("%s", msg.c_str());
-    }
-    return pBuffer;
+		*size = ::GetFileSize(fileHandle, nullptr);
+
+		pBuffer = (unsigned char*) malloc(*size);
+		DWORD sizeRead = 0;
+		BOOL successed = FALSE;
+		successed = ::ReadFile(fileHandle, pBuffer, *size, &sizeRead, nullptr);
+		::CloseHandle(fileHandle);
+
+		if (!successed)
+		{
+			free(pBuffer);
+			pBuffer = nullptr;
+		}
+
+		////////////////////////////////Liang 删除解密文件//////////////////////////////////////////
+		if(CanDel)
+		{
+			remove(fullPath.c_str());
+		}
+		
+		////////////////////////////////Liang 修改结束//////////////////////////////////////////
+
+	} while (0);
+
+	if (! pBuffer)
+	{
+		std::string msg = "Get data from file(";
+		// Gets error code.
+		DWORD errorCode = ::GetLastError();
+		char errorCodeBuffer[20] = {0};
+		snprintf(errorCodeBuffer, sizeof(errorCodeBuffer), "%d", errorCode);
+
+		msg = msg + filename + ") failed, error code is " + errorCodeBuffer;
+		CCLOG("%s", msg.c_str());
+	}
+	return pBuffer;
 }
 
 std::string FileUtilsWin32::getPathForFilename(const std::string& filename, const std::string& resolutionDirectory, const std::string& searchPath)
 {
-    std::string unixFileName = convertPathFormatToUnixStyle(filename);
-    std::string unixResolutionDirectory = convertPathFormatToUnixStyle(resolutionDirectory);
-    std::string unixSearchPath = convertPathFormatToUnixStyle(searchPath);
+	std::string unixFileName = convertPathFormatToUnixStyle(filename);
+	std::string unixResolutionDirectory = convertPathFormatToUnixStyle(resolutionDirectory);
+	std::string unixSearchPath = convertPathFormatToUnixStyle(searchPath);
 
-    return FileUtils::getPathForFilename(unixFileName, unixResolutionDirectory, unixSearchPath);
+	return FileUtils::getPathForFilename(unixFileName, unixResolutionDirectory, unixSearchPath);
 }
 
 std::string FileUtilsWin32::getFullPathForDirectoryAndFilename(const std::string& strDirectory, const std::string& strFilename)
 {
-    std::string unixDirectory = convertPathFormatToUnixStyle(strDirectory);
-    std::string unixFilename = convertPathFormatToUnixStyle(strFilename);
-    
-    return FileUtils::getFullPathForDirectoryAndFilename(unixDirectory, unixFilename);
+	std::string unixDirectory = convertPathFormatToUnixStyle(strDirectory);
+	std::string unixFilename = convertPathFormatToUnixStyle(strFilename);
+
+	return FileUtils::getFullPathForDirectoryAndFilename(unixDirectory, unixFilename);
 }
 
 string FileUtilsWin32::getWritablePath() const
 {
-    // Get full path of executable, e.g. c:\Program Files (x86)\My Game Folder\MyGame.exe
-    char full_path[CC_MAX_PATH + 1];
-    ::GetModuleFileNameA(nullptr, full_path, CC_MAX_PATH + 1);
+	// Get full path of executable, e.g. c:\Program Files (x86)\My Game Folder\MyGame.exe
+	char full_path[CC_MAX_PATH + 1];
+	::GetModuleFileNameA(nullptr, full_path, CC_MAX_PATH + 1);
 
-    // Debug app uses executable directory; Non-debug app uses local app data directory
+	// Debug app uses executable directory; Non-debug app uses local app data directory
 #ifndef _DEBUG
-        // Get filename of executable only, e.g. MyGame.exe
-        char *base_name = strrchr(full_path, '\\');
+	// Get filename of executable only, e.g. MyGame.exe
+	char *base_name = strrchr(full_path, '\\');
 
-        if(base_name)
-        {
-            char app_data_path[CC_MAX_PATH + 1];
+	if(base_name)
+	{
+		char app_data_path[CC_MAX_PATH + 1];
 
-            // Get local app data directory, e.g. C:\Documents and Settings\username\Local Settings\Application Data
-            if (SUCCEEDED(SHGetFolderPathA(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, app_data_path)))
-            {
-                string ret((char*)app_data_path);
+		// Get local app data directory, e.g. C:\Documents and Settings\username\Local Settings\Application Data
+		if (SUCCEEDED(SHGetFolderPathA(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, app_data_path)))
+		{
+			string ret((char*)app_data_path);
 
-                // Adding executable filename, e.g. C:\Documents and Settings\username\Local Settings\Application Data\MyGame.exe
-                ret += base_name;
+			// Adding executable filename, e.g. C:\Documents and Settings\username\Local Settings\Application Data\MyGame.exe
+			ret += base_name;
 
-                // Remove ".exe" extension, e.g. C:\Documents and Settings\username\Local Settings\Application Data\MyGame
-                ret = ret.substr(0, ret.rfind("."));
+			// Remove ".exe" extension, e.g. C:\Documents and Settings\username\Local Settings\Application Data\MyGame
+			ret = ret.substr(0, ret.rfind("."));
 
-                ret += "\\";
+			ret += "\\";
 
-                // Create directory
-                if (SUCCEEDED(SHCreateDirectoryExA(nullptr, ret.c_str(), nullptr)))
-                {
-                    return convertPathFormatToUnixStyle(ret);
-                }
-            }
-        }
+			// Create directory
+			if (SUCCEEDED(SHCreateDirectoryExA(nullptr, ret.c_str(), nullptr)))
+			{
+				return convertPathFormatToUnixStyle(ret);
+			}
+		}
+	}
 #endif // not defined _DEBUG
 
-    // If fetching of local app data directory fails, use the executable one
-    string ret((char*)full_path);
+	// If fetching of local app data directory fails, use the executable one
+	string ret((char*)full_path);
 
-    // remove xxx.exe
-    ret =  ret.substr(0, ret.rfind("\\") + 1);
+	// remove xxx.exe
+	ret =  ret.substr(0, ret.rfind("\\") + 1);
 
-    ret = convertPathFormatToUnixStyle(ret);
+	ret = convertPathFormatToUnixStyle(ret);
 
-    return ret;
+	return ret;
 }
 
 NS_CC_END

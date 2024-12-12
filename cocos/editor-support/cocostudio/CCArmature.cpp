@@ -122,7 +122,10 @@ bool Armature::init(const std::string& name)
         _boneDic.clear();
         _topBoneList.clear();
 
-        _blendFunc = BlendFunc::ALPHA_NON_PREMULTIPLIED;
+      //  _blendFunc = BlendFunc::ALPHA_NON_PREMULTIPLIED;
+		//我改的
+		//_blendFunc = BlendFunc::ALPHA_NON_PREMULTIPLIED;
+       _blendFunc = BlendFunc::ALPHA_PREMULTIPLIED;
 
         _name = name;
 
@@ -380,10 +383,65 @@ void Armature::update(float dt)
 
 void Armature::draw(cocos2d::Renderer *renderer, const Mat4 &transform, uint32_t flags)
 {
-    if (_parentBone == nullptr && _batchNode == nullptr)
-    {
-//        CC_NODE_DRAW_SETUP();
-    }
+//     if (_parentBone == nullptr && _batchNode == nullptr)
+//     {
+// //        CC_NODE_DRAW_SETUP();
+//     }
+// 
+// 
+//     for (auto& object : _children)
+//     {
+//         if (Bone *bone = dynamic_cast<Bone *>(object))
+//         {
+//             Node *node = bone->getDisplayRenderNode();
+// 
+//             if (nullptr == node)
+//                 continue;
+// 
+//             switch (bone->getDisplayRenderNodeType())
+//             {
+//             case CS_DISPLAY_SPRITE:
+//             {
+//                 Skin *skin = static_cast<Skin *>(node);
+//                 skin->updateTransform();
+//                 
+//                 BlendFunc func = bone->getBlendFunc();
+//                 
+//                 if (func.src != _blendFunc.src || func.dst != _blendFunc.dst)
+//                 {
+//                     skin->setBlendFunc(bone->getBlendFunc());
+//                 }
+//                 else
+//                 {
+//                     skin->setBlendFunc(_blendFunc);
+//                 }
+//                 skin->draw(renderer, transform, flags);
+//             }
+//             break;
+//             case CS_DISPLAY_ARMATURE:
+//             {
+//                 node->draw(renderer, transform, flags);
+//             }
+//             break;
+//             default:
+//             {
+//                 node->visit(renderer, transform, flags);
+// //                CC_NODE_DRAW_SETUP();
+//             }
+//             break;
+//             }
+//         }
+//         else if(Node *node = dynamic_cast<Node *>(object))
+//         {
+//             node->visit(renderer, transform, flags);
+// //            CC_NODE_DRAW_SETUP();
+//         }
+//     }
+	//我改的
+if (_parentBone == nullptr && _batchNode == nullptr)
+     {
+        CC_NODE_DRAW_SETUP();
+	}
 
 
     for (auto& object : _children)
@@ -391,6 +449,7 @@ void Armature::draw(cocos2d::Renderer *renderer, const Mat4 &transform, uint32_t
         if (Bone *bone = dynamic_cast<Bone *>(object))
         {
             Node *node = bone->getDisplayRenderNode();
+			
 
             if (nullptr == node)
                 continue;
@@ -404,13 +463,22 @@ void Armature::draw(cocos2d::Renderer *renderer, const Mat4 &transform, uint32_t
                 
                 BlendFunc func = bone->getBlendFunc();
                 
-                if (func.src != _blendFunc.src || func.dst != _blendFunc.dst)
+               // if (func.src != _blendFunc.src || func.dst != _blendFunc.dst)
+				if (func.src != BlendFunc::ALPHA_PREMULTIPLIED.src || func.dst != BlendFunc::ALPHA_PREMULTIPLIED.dst)
                 {
                     skin->setBlendFunc(bone->getBlendFunc());
                 }
                 else
                 {
-                    skin->setBlendFunc(_blendFunc);
+                   // skin->setBlendFunc(_blendFunc);
+					if (_blendFunc == BlendFunc::ALPHA_PREMULTIPLIED && !skin->getTexture()->hasPremultipliedAlpha())
+                    {
+						skin->setBlendFunc(_blendFunc.ALPHA_NON_PREMULTIPLIED);
+					}
+					else
+					{
+                       skin->setBlendFunc(_blendFunc);
+                    }
                 }
                 skin->draw(renderer, transform, flags);
             }
@@ -428,12 +496,12 @@ void Armature::draw(cocos2d::Renderer *renderer, const Mat4 &transform, uint32_t
             break;
             }
         }
-        else if(Node *node = dynamic_cast<Node *>(object))
-        {
+         else if(Node *node = dynamic_cast<Node *>(object))
+         {
             node->visit(renderer, transform, flags);
-//            CC_NODE_DRAW_SETUP();
-        }
-    }
+            CC_NODE_DRAW_SETUP();
+         }
+     }
 }
 
 void Armature::onEnter()

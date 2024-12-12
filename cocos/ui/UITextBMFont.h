@@ -86,6 +86,7 @@ public:
      * Returns the "class name" of widget.
      */
     virtual std::string getDescription() const override;
+	virtual void setAnchorPoint(const Vec2& anchorPoint)override;
 protected:
     virtual void initRenderer() override;
     virtual void onSizeChanged() override;

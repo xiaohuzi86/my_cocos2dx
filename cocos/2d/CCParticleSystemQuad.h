@@ -57,6 +57,17 @@ class CC_DLL ParticleSystemQuad : public ParticleSystem
 {
 public:
 
+	///////////////////////////////////////////////////////
+
+	static ParticleSystemQuad * create(ValueMap& valueMap, SpriteFrame *frame);  
+	bool initWithValueMap(ValueMap &valueMap, SpriteFrame* frame);
+
+
+	/////////////////////////////////////////////////////////
+
+
+
+
     /** creates a Particle Emitter */
     static ParticleSystemQuad * create();
     /** creates a Particle Emitter with a number of particles */

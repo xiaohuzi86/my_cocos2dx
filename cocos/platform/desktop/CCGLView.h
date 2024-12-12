@@ -80,6 +80,12 @@ public:
     /** Get retina factor */
     int getRetinaFactor() const { return _retinaFactor; }
 
+	/************************************************************************/
+	/*          Liang       添加获取窗口句柄                                */
+	/************************************************************************/
+
+	HWND getHwnd(){return m_hwnd;}
+
 protected:
     GLView();
     virtual ~GLView();
@@ -121,6 +127,12 @@ protected:
 
 private:
     CC_DISALLOW_COPY_AND_ASSIGN(GLView);
+
+	/************************************************************************/
+	/*          Liang       添加获取窗口句柄                                */
+	/************************************************************************/
+
+	HWND  m_hwnd;
 };
 
 NS_CC_END   // end of namespace   cocos2d

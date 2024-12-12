@@ -109,6 +109,12 @@ public:
 
     virtual const Size& getVirtualRendererSize() const override;
     virtual Node* getVirtualRenderer() override;
+
+	/************************************************************************/
+	//Liang 添加，功能：返回纹理图片名称（主要是为了导出鱼阵坐标）
+	std::string getTextureFile(){return _textureFile;}
+	/************************************************************************/
+	
     
 CC_CONSTRUCTOR_ACCESS:
     //initializes state of widget.
