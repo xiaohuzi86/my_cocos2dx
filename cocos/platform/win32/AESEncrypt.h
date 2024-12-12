@@ -1,16 +1,9 @@
 #ifndef AESEncrypt_H_
 #define AESEncrypt_H_
 
-#include "CryptoPP/Include/aes.h"
-#include "CryptoPP/Include/default.h"
-#include "CryptoPP/Include/files.h"
-#include "CryptoPP/Include/osrng.h"
-
-using namespace CryptoPP;
-
 #include <string>
 using namespace std;
-
+typedef unsigned char byte;	
 /*
 *调用方式  AESEncrypt::getInstance()
 *资源加密，引入参考 http://blog.csdn.net/interwish/article/details/8741334 

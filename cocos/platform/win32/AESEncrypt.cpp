@@ -5,12 +5,19 @@
 #include "AESEncrypt.h"
 #include <io.h>
 
+#include "CryptoPP/Include/aes.h"
+#include "CryptoPP/Include/default.h"
+#include "CryptoPP/Include/files.h"
+#include "CryptoPP/Include/osrng.h"
+
 #define  MyKey  "6F816E3930BA9E5F86172224E43B577D"      //秘钥,长度32位
 
 #define  MyIV  "A6459B10BDA0E07426E212039732B048"     //长度32位
 
 byte key1[16]={0};
 byte iv1[16]={0};
+
+using namespace CryptoPP;
 
 AESEncrypt* AESEncrypt::_myAESEncrypt=nullptr;
 
